@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test RecipeKit
+        run: swift test --package-path RecipeKit
+      - name: Build app and run UI tests
+        run: >
+          xcodebuild test
+          -project RecipeBox.xcodeproj
+          -scheme RecipeBox
+          -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2'
+          CODE_SIGNING_ALLOWED=NO
