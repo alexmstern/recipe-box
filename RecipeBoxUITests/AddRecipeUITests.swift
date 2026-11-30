@@ -13,9 +13,13 @@ final class AddRecipeUITests: XCTestCase {
 
         app.navigationBars.buttons["Add Recipe"].tap()
 
-        // The title field is focused when the editor opens.
+        // The title field is focused when the editor opens. Wait for the
+        // keyboard so keystrokes aren't lost while the sheet animates in.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Title should be focused on open")
         app.typeText("Pancakes")
-        XCTAssertTrue(app.buttons["Save"].isEnabled, "Save should be enabled once there's a title")
+        let saveEnabled = NSPredicate(format: "isEnabled == true")
+        expectation(for: saveEnabled, evaluatedWith: app.buttons["Save"])
+        waitForExpectations(timeout: 3)
 
         // Typing Return makes a new row; Return in the empty row stops editing.
         app.buttons["Add Ingredient"].tap()
@@ -47,6 +51,7 @@ final class AddRecipeUITests: XCTestCase {
 
         app.navigationBars.buttons["Add Recipe"].tap()
         XCTAssertFalse(app.buttons["Save"].isEnabled)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         app.typeText("   ")
         XCTAssertFalse(app.buttons["Save"].isEnabled)
     }
