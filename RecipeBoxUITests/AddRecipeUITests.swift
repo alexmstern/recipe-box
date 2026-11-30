@@ -23,11 +23,12 @@ final class AddRecipeUITests: XCTestCase {
 
         // Typing Return makes a new row; Return in the empty row stops editing.
         app.buttons["Add Ingredient"].tap()
-        app.typeText("2 eggs\n1 cup milk\n\n")
+        typeLines(["2 eggs", "1 cup milk"], placeholder: "Ingredient", in: app)
+        app.typeText("\n")
 
         app.swipeUp()
         app.buttons["Add Step"].tap()
-        app.typeText("Whisk everything\nCook on a hot griddle")
+        typeLines(["Whisk everything", "Cook on a hot griddle"], placeholder: "Step", in: app)
 
         app.buttons["Save"].tap()
 
@@ -41,6 +42,31 @@ final class AddRecipeUITests: XCTestCase {
         XCTAssertTrue(lastStep.exists)
         let stepCount = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '2'")).count
         XCTAssertGreaterThan(stepCount, 0, "Steps should be numbered")
+    }
+
+    /// Types each line followed by Return, except the last. Before each line it
+    /// waits for an empty row to have keyboard focus, because a new row's text
+    /// field appears a moment after Return and XCUITest types faster than that.
+    @MainActor
+    private func typeLines(_ lines: [String], placeholder: String, in app: XCUIApplication) {
+        for (index, line) in lines.enumerated() {
+            waitForEmptyFocusedRow(placeholder: placeholder, in: app)
+            app.typeText(index < lines.count - 1 ? line + "\n" : line)
+        }
+    }
+
+    @MainActor
+    private func waitForEmptyFocusedRow(placeholder: String, in app: XCUIApplication) {
+        let focused = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "hasKeyboardFocus == 1 AND placeholderValue == %@", placeholder))
+            .firstMatch
+        let isEmpty = NSPredicate { _, _ in
+            guard focused.exists else { return false }
+            let value = focused.value as? String ?? ""
+            return value.isEmpty || value == placeholder
+        }
+        expectation(for: isEmpty, evaluatedWith: nil)
+        waitForExpectations(timeout: 5)
     }
 
     @MainActor
