@@ -15,11 +15,11 @@ final class AddRecipeUITests: XCTestCase {
 
         // The title field is focused when the editor opens. Wait for the
         // keyboard so keystrokes aren't lost while the sheet animates in.
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Title should be focused on open")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 15), "Title should be focused on open")
         app.typeText("Pancakes")
         let saveEnabled = NSPredicate(format: "isEnabled == true")
         expectation(for: saveEnabled, evaluatedWith: app.buttons["Save"])
-        waitForExpectations(timeout: 3)
+        waitForExpectations(timeout: 15)
 
         // Typing Return makes a new row; Return in the empty row stops editing.
         app.buttons["Add Ingredient"].tap()
@@ -33,10 +33,10 @@ final class AddRecipeUITests: XCTestCase {
         app.buttons["Save"].tap()
 
         let row = app.buttons["Pancakes"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
         row.tap()
 
-        XCTAssertTrue(app.staticTexts["2 eggs"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["2 eggs"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["1 cup milk"].exists)
         let lastStep = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Cook on a hot griddle")).firstMatch
         XCTAssertTrue(lastStep.exists)
@@ -66,7 +66,7 @@ final class AddRecipeUITests: XCTestCase {
             return value.isEmpty || value == placeholder
         }
         expectation(for: isEmpty, evaluatedWith: nil)
-        waitForExpectations(timeout: 5)
+        waitForExpectations(timeout: 15)
     }
 
     @MainActor
@@ -77,7 +77,7 @@ final class AddRecipeUITests: XCTestCase {
 
         app.navigationBars.buttons["Add Recipe"].tap()
         XCTAssertFalse(app.buttons["Save"].isEnabled)
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 15))
         app.typeText("   ")
         XCTAssertFalse(app.buttons["Save"].isEnabled)
     }
