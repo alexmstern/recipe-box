@@ -60,3 +60,14 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+## Project
+.DS_Store
+*.xcuserstate
+DerivedData/
+build/
+.swiftpm/
+*.xcresult
+.env
+.env.*
+.claude/settings.local.json

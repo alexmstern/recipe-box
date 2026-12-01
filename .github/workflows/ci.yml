@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      # Boot the simulator before testing: a cold boot during the first UI
+      # test can outlast Xcode's app launch timeout.
+      - name: Boot simulator
+        run: |
+          UDID=$(xcrun simctl list devices available --json \
+            | jq -r '.devices | to_entries[] | select(.key | endswith("iOS-27-2")) | .value[] | select(.name == "iPhone 17") | .udid' \
+            | head -n 1)
+          if [ -z "$UDID" ]; then echo "No iPhone 17 simulator on iOS 27.2"; exit 1; fi
+          echo "SIMULATOR_ID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$UDID" -b
+      - name: Test RecipeKit
+        run: swift test --package-path RecipeKit
+      # A failing UI test is retried once, since CI machines are slow and
+      # UI tests are timing-sensitive. Retries show up in the log.
+      - name: Build app and run UI tests
+        run: >
+          xcodebuild test
+          -project RecipeBox.xcodeproj
+          -scheme RecipeBox
+          -destination "id=$SIMULATOR_ID"
+          -retry-tests-on-failure
+          -test-iterations 2
+          -resultBundlePath TestResults.xcresult
+          CODE_SIGNING_ALLOWED=NO
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: TestResults
+          path: TestResults.xcresult
+          retention-days: 7
